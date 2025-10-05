@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JC Streaming — Pagos</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{ --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#7c3aed; --success:#10b981; --danger:#ef4444; }
+*{box-sizing:border-box;font-family:Inter,system-ui,Arial}
+body{margin:0;background:linear-gradient(180deg,#071023 0%, #0e1a2b 100%);color:#e6eef6}
+.container{max-width:1100px;margin:28px auto;padding:18px}
+header{display:flex;flex-direction:column;gap:8px}
+header h1{margin:0;font-size:28px;text-align:center}
+.header-row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+input,button,select{padding:8px 10px;border-radius:8px;border:0;font-size:15px}
+input[type=search]{flex:1;min-width:220px;background:#0b1220;color:#e6eef6}
+button{cursor:pointer;background:var(--accent);color:white}
+.card{background:rgba(255,255,255,0.03);padding:12px;border-radius:12px;margin-top:12px}
+.top-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.client{padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border:1px solid rgba(255,255,255,0.02)}
+.client h3{margin:0 0 6px 0}
+.row{display:flex;justify-content:space-between;align-items:center}
+.btn-toggle{background:var(--accent);color:white}
+.small{color:var(--muted);font-size:13px}
+.table{width:100%;border-collapse:collapse;margin-top:12px}
+.table th,.table td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.03);text-align:left}
+.badge{padding:4px 8px;border-radius:999px;font-size:13px}
+.badge-paid{background:var(--success);color:white}
+.badge-unpaid{background:var(--danger);color:white}
+.footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>JC Streaming — Pagos</h1>
+      <div class="top-row">
+        <div class="header-row" style="flex:1">
+          <input type="search" id="searchInput" placeholder="Buscar cliente por nombre..." />
+          <select id="filterSelect">
+            <option value="upcoming">Pagos próximos (<=3 días)</option>
+            <option value="all">Todos</option>
+            <option value="paid">Solo pagados</option>
+            <option value="unpaid">Solo pendientes</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="monthPicker" type="month">
+          <button id="summaryBtn">Resumen mensual</button>
+          <button id="exportBtn">Exportar resumen (CSV)</button>
+        </div>
+      </div>
+    </header>
+
+    <section>
+      <div id="list" class="card-grid"></div>
+    </section>
+
+    <section>
+      <h2>Resumen</h2>
+      <pre id="summaryArea" class="card"></pre>
+    </section>
+
+    <div class="footer">JC Streaming — Gestión de pagos · Datos cargados desde Fecha_clientes.xlsx</div>
+  </main>
+
+<script>
+// Datos importados desde Fecha_clientes.xlsx
+const clients = [{"id": "1", "nombre": "Caceres/ Caroline", "cuenta": "2 Netflix", "fechaPago": "2025-10-17", "monto": 240.0}, {"id": "2", "nombre": "Beatris y Rubi", "cuenta": "2 cuentas de netflix", "fechaPago": "2025-10-16", "monto": 240.0}, {"id": "3", "nombre": "Erika Owen", "cuenta": "Netflix", "fechaPago": "2025-10-21", "monto": 120.0}, {"id": "4", "nombre": "Cardenaz", "cuenta": "Netflix y Disney", "fechaPago": "2025-10-10", "monto": 240.0}, {"id": "5", "nombre": "Kerlin", "cuenta": "Netflix", "fechaPago": "2025-10-16", "monto": 120.0}, {"id": "6", "nombre": "Ada", "cuenta": "Netflix", "fechaPago": "2025-10-18", "monto": 120.0}, {"id": "7", "nombre": "Alexandra", "cuenta": "Netflix", "fechaPago": "2025-10-16", "monto": 120.0}, {"id": "8", "nombre": "Beris", "cuenta": "2 netflix", "fechaPago": "2025-10-19", "monto": 240.0}, {"id": "9", "nombre": "Ruth T1XX", "cuenta": "Cruchyroll y netflix", "fechaPago": "2025-10-28", "monto": 215.0}, {"id": "10", "nombre": "Vilma", "cuenta": "Netflix", "fechaPago": "2025-10-20", "monto": 120.0}, {"id": "11", "nombre": "Cesia", "cuenta": "Netflix", "fechaPago": "2025-10-27", "monto": 120.0}, {"id": "12", "nombre": "Martin Cardenaz", "cuenta": "Netflix/ Spotify", "fechaPago": "2025-10-19", "monto": 225.0}, {"id": "13", "nombre": "Lizzie", "cuenta": "Netflix y Max", "fechaPago": "2025-10-19", "monto": 215.0}, {"id": "14", "nombre": "Marcio Pineda", "cuenta": "Cruchyroll, Max y netflix", "fechaPago": "2025-10-18", "monto": 290.0}, {"id": "15", "nombre": "Cesi", "cuenta": "Netflix", "fechaPago": "2025-10-27", "monto": 120.0}, {"id": "16", "nombre": "Keydi", "cuenta": "Netflix/ Prime Video", "fechaPago": "2025-10-25", "monto": 205.0}, {"id": "17", "nombre": "Nikki", "cuenta": "Netflix", "fechaPago": "2025-10-19", "monto": 120.0}, {"id": "18", "nombre": "Apolonia", "cuenta": "Netflix", "fechaPago": "2025-10-08", "monto": 120.0}, {"id": "19", "nombre": "Nuvia", "cuenta": "Netflix", "fechaPago": "2025-10-16", "monto": 120.0}, {"id": "20", "nombre": "Dunia Paiz", "cuenta": "Netflix", "fechaPago": "2025-10-20", "monto": 120.0}, {"id": "21", "nombre": "Keneth", "cuenta": "Netflix", "fechaPago": "2025-10-03", "monto": 120.0}, {"id": "22", "nombre": "Nicole", "cuenta": "Netflix", "fechaPago": "2025-10-03", "monto": 120.0}, {"id": "23", "nombre": "Ana Rodriguez", "cuenta": "Netflix", "fechaPago": "2025-10-16", "monto": 120.0}, {"id": "24", "nombre": "Victoria  y Morgan", "cuenta": "3 Spotyfi y netflix", "fechaPago": "2025-10-20", "monto": 435.0}, {"id": "25", "nombre": "Jenny Bonilla", "cuenta": "Netflix/ HBO Max", "fechaPago": "2025-10-07", "monto": 215.0}, {"id": "26", "nombre": "Keyla", "cuenta": "Netflix", "fechaPago": "2025-01-08", "monto": 120.0}, {"id": "27", "nombre": "Sindy", "cuenta": "Netflix", "fechaPago": "2025-11-16", "monto": 120.0}, {"id": "28", "nombre": "Keylin Orellana", "cuenta": "Disney", "fechaPago": "2025-11-15", "monto": 120.0}, {"id": "29", "nombre": "Carlos Martinez", "cuenta": "Netflix y Disney", "fechaPago": "2025-10-16", "monto": 240.0}, {"id": "30", "nombre": "Gabriela Moncada", "cuenta": "Spotify Y netflix", "fechaPago": "2025-10-16", "monto": 225.0}, {"id": "31", "nombre": "Estrella", "cuenta": "Disney", "fechaPago": "2025-10-10", "monto": 120.0}, {"id": "32", "nombre": "Giss", "cuenta": "Spotify", "fechaPago": "2025-10-16", "monto": 105.0}, {"id": "33", "nombre": "Dany Mejia", "cuenta": "Spotify", "fechaPago": "2025-10-13", "monto": 105.0}, {"id": "34", "nombre": "Anthony pichón", "cuenta": "Netflix", "fechaPago": "2025-10-10", "monto": 120.0}, {"id": "35", "nombre": "Gissel", "cuenta": "Netflix", "fechaPago": "2025-10-10", "monto": 120.0}, {"id": "36", "nombre": "AngIE", "cuenta": "Spotify", "fechaPago": "2025-11-26", "monto": 105.0}, {"id": "37", "nombre": "Owen", "cuenta": "Netflix y Disney", "fechaPago": "2025-10-28", "monto": 240.0}, {"id": "38", "nombre": "Yenci Posadas", "cuenta": "Netflix", "fechaPago": "2025-10-29", "monto": 120.0}, {"id": "39", "nombre": "Fernanda Mejia", "cuenta": "2 Icloud y 1 icloud", "fechaPago": "2025-10-29", "monto": 395.0}, {"id": "40", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "41", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "42", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "43", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "44", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "45", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "46", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "47", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "48", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "49", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "50", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "51", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "52", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "53", "nombre": "nan", "cuenta": "nan", "fechaPago": "", "monto": 0.0}, {"id": "", "nombre": "nan", "cuenta": "Total", "fechaPago": "", "monto": 6695.0}] ;
+
+const STORAGE_KEY = 'pagosJCStreaming_v1';
+
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function daysBetween(a,b){ const da=new Date(a), db=new Date(b); return Math.floor((db-da)/(1000*60*60*24)); }
+function loadState(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY))||{} }catch{ return {} } }
+function saveState(state){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function formatMoney(n){ return Number(n).toFixed(2); }
+
+function render(){
+  const search = document.getElementById('searchInput').value.trim().toLowerCase();
+  const filter = document.getElementById('filterSelect').value;
+  const state = loadState();
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  const today = todayISO();
+
+  const visible = clients.filter(c=>{
+    const matchesSearch = !search || (c.nombre && c.nombre.toLowerCase().includes(search));
+    if(!matchesSearch) return false;
+    if(filter==='all') return true;
+    if(filter==='paid') return !!state[c.id]?.pagado;
+    if(filter==='unpaid') return !state[c.id]?.pagado;
+    // upcoming
+    if(!c.fechaPago) return false;
+    const diff = daysBetween(today, c.fechaPago);
+    return diff <= 3;
+  });
+
+  if(visible.length===0){
+    list.innerHTML = '<div class="card small">No se encontraron clientes.</div>';
+    return;
+  }
+
+  // Mostrar como tarjetas y también una tabla de resumen en la parte superior
+  visible.forEach(c=>{
+    const pagado = !!loadState()[c.id]?.pagado;
+    const card = document.createElement('div');
+    card.className = 'client card';
+    card.innerHTML = `
+      <h3>${c.nombre||'--'} <small>#${c.id||'--'}</small></h3>
+      <div class="row"><div class="small">${c.cuenta||'--'}</div><div class="small">${c.fechaPago||'--'}</div></div>
+      <div class="row" style="margin-top:8px">
+        <div class="small">Monto: ${formatMoney(c.monto)} Lps</div>
+        <div>
+          <button class="btn-toggle">${pagado? 'Pagado' : 'Marcar pagó'}</button>
+        </div>
+      </div>
+    `;
+    const btn = card.querySelector('button');
+    btn.onclick = ()=>{
+      const st = loadState();
+      st[c.id] = { pagado: !pagado, ts: new Date().toISOString() };
+      saveState(st);
+      render();
+    };
+    list.appendChild(card);
+  });
+}
+
+function renderSummary(){
+  const m = document.getElementById('monthPicker').value || new Date().toISOString().slice(0,7);
+  const state = loadState();
+  const inMonth = clients.filter(c=>c.fechaPago && c.fechaPago.startsWith(m));
+  const paid = inMonth.filter(c=>state[c.id]?.pagado);
+  const unpaid = inMonth.filter(c=>!state[c.id]?.pagado);
+  const area = document.getElementById('summaryArea');
+  area.textContent = `Mes: ${m}\nTotal clientes en mes: ${inMonth.length}\n\n--- Pagaron (${paid.length}) ---\n` +
+    paid.map(p=>`${p.id} | ${p.nombre} | ${p.cuenta} | ${p.fechaPago} | ${formatMoney(p.monto)}`).join('\\n') +
+    `\n\n--- No pagaron (${unpaid.length}) ---\n` +
+    unpaid.map(p=>`${p.id} | ${p.nombre}`).join('\\n');
+}
+
+// Export CSV of current monthly summary
+function exportCSV(){
+  const m = document.getElementById('monthPicker').value || new Date().toISOString().slice(0,7);
+  const state = loadState();
+  const inMonth = clients.filter(c=>c.fechaPago && c.fechaPago.startsWith(m));
+  let rows = [['ID','Nombre','Cuenta','FechaPago','Monto','Pagado']];
+  inMonth.forEach(c=>{
+    rows.push([c.id,c.nombre,c.cuenta,c.fechaPago,formatMoney(c.monto),(state[c.id]?.pagado? 'SI':'NO')]);
+  });
+  const csv = rows.map(r=>r.map(cell=>`"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `resumen_${m}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('searchInput').addEventListener('input',()=>render());
+document.getElementById('filterSelect').addEventListener('change',()=>render());
+document.getElementById('summaryBtn').addEventListener('click',()=>renderSummary());
+document.getElementById('exportBtn').addEventListener('click',()=>exportCSV());
+
+// Inicializar mes por defecto
+document.getElementById('monthPicker').value = new Date().toISOString().slice(0,7);
+
+// Render inicial
+render();
+</script>
+</body>
+</html>
